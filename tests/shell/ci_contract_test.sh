@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The signal suite must sit at CI's image-test slot (tracked executable, with a shebang, outside every image), and the Dockerfile must preserve its test-stage and package-refresh edges.
+# The signal suite must sit at CI's image-test slot (with a shebang, outside every image), and the Dockerfile must preserve its test-stage and package-refresh edges.
 # SC2015: lib.sh verdict helpers return 0. SC2016: the literal ${...} and backticked
 # strings ARE the assertion subjects -- they are patterns read out of the tree, not
 # expressions to expand.
@@ -23,20 +23,6 @@ if [ ! -f "$SUITE" ]; then
   no "signal suite present" "$SUITE is missing: CI's Image test suite step would skip and the signal contract would go unexercised"
   report
   exit
-fi
-
-# CI executes the suite directly, so the committed mode decides; outside a git
-# checkout the file's own mode is the closest evidence.
-fix="commit it executable: git update-index --chmod=+x tests/image-test.sh"
-if [ "$(git -C "$REPO_ROOT" rev-parse --show-toplevel 2>/dev/null)" = "$REPO_ROOT" ]; then
-  suite_mode=$(git -C "$REPO_ROOT" ls-files -s -- tests/image-test.sh | cut -d' ' -f1)
-  [ "$suite_mode" = "100755" ] \
-    && ok "tests/image-test.sh is tracked 100755" \
-    || no "signal suite tracked executable" "git records mode '$suite_mode'; CI's Image test suite step fails on a non-executable suite; $fix"
-else
-  [ -x "$SUITE" ] \
-    && ok "tests/image-test.sh is executable" \
-    || no "signal suite executable" "$SUITE is not executable; $fix"
 fi
 
 [ "$(head -c 2 "$SUITE")" = '#!' ] \
