@@ -76,6 +76,17 @@ COPY --from=builder /out/radvd.cdx.json /usr/share/sbom/radvd.cdx.json
 COPY --from=builder /out/usr/share/licenses /usr/share/licenses
 COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
 
+# Reads a copy of base's package database, so the tools installed here are never
+# counted as image packages.
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS apk-licenses
+RUN apk add --no-cache bzip2 curl lzip spdx-licenses-text tar xz zstd
+COPY --from=base /lib/apk/db/installed /image/lib/apk/db/installed
+COPY --from=base /etc/alpine-release /image/etc/alpine-release
+COPY --from=base /etc/apk/arch /image/etc/apk/arch
+COPY scripts/collect-licenses.sh licenses/APK-MANIFEST /tmp/apk-licenses/
+RUN sh /tmp/apk-licenses/collect-licenses.sh --apk /image \
+        --manifest /tmp/apk-licenses/APK-MANIFEST --out /out/usr/share/licenses
+
 FROM base AS test
 ARG RADVD_VERSION
 COPY tests/smoke.sh tests/radvd.conf tests/radvd.bad.conf /tmp/tests/
@@ -102,7 +113,7 @@ RUN apk add --no-cache bash \
 # COPY is what forces the test stage to build and pass first.
 FROM base AS final
 COPY --from=test /tests-passed /tests-passed
-COPY licenses/ /usr/share/licenses/
+COPY --from=apk-licenses /out/usr/share/licenses/ /usr/share/licenses/
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=15s \
     CMD ["pidof", "radvd"]
