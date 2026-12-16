@@ -6,7 +6,7 @@ ARG RADVD_VERSION=v2.21
 # repin: dep=radvd-project/radvd url=https://github.com/radvd-project/radvd/releases/download/{version}/radvd-{version_nov}.tar.gz
 ARG RADVD_SHA256=09e5cf7712397463fd35ebca71f3c05f7d31cff9246513f12d03a359c40b089c
 
-FROM alpine:3.25.1@sha256:d9cf96350ec9866cddd85dd2e5aabdde338cd3171de5cac73f2d3f02f3eb21e6 AS builder
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS builder
 
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 
@@ -61,7 +61,7 @@ EOF
 # only root could traverse it. Both files are already 0644 in git.
 COPY LICENSE NOTICE /out/usr/share/licenses/docker-radvd/
 
-FROM alpine:3.25.1@sha256:d9cf96350ec9866cddd85dd2e5aabdde338cd3171de5cac73f2d3f02f3eb21e6 AS base
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS base
 
 ARG PKG_REFRESH=static
 # The `echo` is load-bearing: BuildKit keys a RUN on the args it CONSUMES, so dropping it
@@ -78,7 +78,7 @@ COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
 
 # Reads a copy of base's package database, so the tools installed here are never
 # counted as image packages.
-FROM alpine:3.25.1@sha256:d9cf96350ec9866cddd85dd2e5aabdde338cd3171de5cac73f2d3f02f3eb21e6 AS apk-licenses
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS apk-licenses
 RUN apk add --no-cache bzip2 curl lzip spdx-licenses-text tar xz zstd
 COPY --from=base /lib/apk/db/installed /image/lib/apk/db/installed
 COPY --from=base /etc/alpine-release /image/etc/alpine-release
