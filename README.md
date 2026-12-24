@@ -164,3 +164,5 @@ This project was built with AI assistance. The human maintainer defines architec
 Apache-2.0. See [LICENSE](LICENSE).
 
 The image carries the license text of every bundled component under `/usr/share/licenses/`. The image packages [radvd](https://github.com/radvd-project/radvd), which carries a BSD-style permissive license.
+
+radvd is Copyright 1996-2000 and 2008 by Pedro Roque, Lars Fenneberg, Reuben Hawkins, Marko Myllynen and Jim Paris. This product includes software developed by the authors which are mentioned at the start of the source files and other contributors.
