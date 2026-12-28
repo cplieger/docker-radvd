@@ -2,6 +2,8 @@
 
 [![Image Size](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/cplieger/docker-radvd/badges/size.json)](https://github.com/cplieger/docker-radvd/pkgs/container/docker-radvd) [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](https://github.com/cplieger/docker-radvd/pkgs/container/docker-radvd) [![base: Alpine](https://img.shields.io/badge/base-Alpine-0D597F?logo=alpinelinux)](https://github.com/cplieger/docker-radvd/blob/main/Dockerfile) [![SBOM](https://img.shields.io/badge/SBOM-SPDX-1D4ED8)](https://github.com/cplieger/docker-radvd/releases)
 
+This README may describe changes that are not released yet. For the newest stable release, follow the [README on the `main` branch](https://github.com/cplieger/docker-radvd/blob/main/README.md).
+
 <!-- hub-overview BEGIN -->
 docker-radvd runs [radvd](https://radvd.litech.org/), the Linux IPv6 router advertisement daemon, in a container, so the hosts on your LAN configure their IPv6 addresses with SLAAC. You write the `radvd.conf`. The image does not generate one from settings.
 
@@ -10,7 +12,7 @@ docker-radvd runs [radvd](https://radvd.litech.org/), the Linux IPv6 router adve
 docker-radvd gives the IPv6 hosts on your network their prefix, default route and DNS servers from a `radvd.conf` you control.
 
 - Sends router advertisements with radvd built from a pinned release.
-- Takes a changed `radvd.conf` without a restart, so your devices keep their default route. A malformed edit is refused, and the last good config keeps running.
+- Takes a changed `radvd.conf` without a stop, so your devices keep their default route, and refuses a broken one.
 - Runs radvd as an unprivileged user once its socket is open.
 - Reports config errors in `docker logs`, with two Loki alert rules ready to load.
 - With keepalived on two nodes, the backup stays silent until failover.

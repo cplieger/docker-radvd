@@ -3,8 +3,10 @@
 # user radvd and ends on a file it cannot use, so the check runs as that user too.
 set -u
 
+# root reads the PID, because /run can be closed to everybody else.
+pid=${1:-$(cat /run/radvd.pid)} || exit 1
 if [ "$(id -u)" -eq 0 ]; then
-  exec su -s "$0" radvd
+  exec su -s "$0" radvd "$pid"
 fi
 
 rc=0
@@ -18,4 +20,4 @@ if [ "$rc" -ne 0 ]; then
   printf 'radvd was not reloaded and keeps its configuration\n' >&2
   exit 1
 fi
-kill -HUP "$(cat /run/radvd.pid)"
+kill -HUP "$pid"
