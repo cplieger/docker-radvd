@@ -31,43 +31,6 @@ case "$union" in
     ;;
 esac
 
-emitters=$(awk '
-  /printf .level=(error|warn) msg="/ {
-    marker = "msg=\""
-    start = index($0, marker)
-    message = substr($0, start + length(marker))
-    stop = index(message, "\"")
-    if (start && stop) print substr(message, 1, stop - 1)
-  }
-' "$ENTRYPOINT")
-extracted_emitter_count=$(printf '%s\n' "$emitters" | grep -c . || true)
-printf_emitter_count=$(grep -cE 'printf .level=(error|warn) msg="' "$ENTRYPOINT" || true)
-level_emitter_count=$(grep -cE 'level=(error|warn)' "$ENTRYPOINT" || true)
-if [ "$extracted_emitter_count" -eq "$printf_emitter_count" ] \
-  && [ "$printf_emitter_count" -eq "$level_emitter_count" ] \
-  && [ "$extracted_emitter_count" -ne 0 ]; then
-  ok "every entrypoint error and warning has an extracted message"
-else
-  no "entrypoint fault extraction" "extracted=$extracted_emitter_count, printf=$printf_emitter_count, level=$level_emitter_count"
-  rule_set_valid=0
-fi
-
-# Error and warning records need operator action; info transitions stay outside this contract.
-if [ "$rule_set_valid" -eq 1 ]; then
-  unmatched=$(while IFS= read -r emitter; do
-    if ! printf '%s\n' "$emitter" | grep -Eq -- "$union"; then
-      printf '%s\n' "$emitter"
-    fi
-  done <<<"$emitters")
-  if [ -z "$unmatched" ]; then
-    ok "every entrypoint error and warning is selected by a published alert rule"
-  else
-    no "entrypoint fault alert coverage" "unmatched: $(printf '%s' "$unmatched" | tr '\n' '|')"
-  fi
-else
-  no "entrypoint fault alert coverage" "the rule or emitter derivation is invalid"
-fi
-
 # Use binary rodata because adjacent C literals do not preserve the published source fragment.
 # Use full format strings so a shared substring cannot satisfy an unrelated binding.
 anchors=$(
@@ -77,6 +40,7 @@ IPv6 forwarding on interface seems to be disabled, but continuing anyway
 received icmpv6 RA packet with non-linklocal source address
 exiting, permissions on conf_file invalid
 exiting, failed to read config file
+version %s started
 %s not found: %s
 interface %s does not exist or is not set up properly (setup_iface=%d)
 unable to drop root privileges
@@ -100,20 +64,16 @@ if [ "$rule_set_valid" -eq 1 ]; then
     fi
   done <<<"$anchors")
 
-  fault_lines=$(grep -E 'printf .level=(error|warn) msg="' "$ENTRYPOINT" || true)
   completeness_failures=$(printf '%s\n' "$union" | tr '|' '\n' | while IFS= read -r alternative; do
     if printf '%s\n' "$anchors" | grep -Eq -- "$alternative"; then
       continue
     fi
-    if printf '%s\n' "$fault_lines" | grep -Eq -- "$alternative"; then
-      continue
-    fi
-    printf 'published alternative has no binary or entrypoint binding: %s\n' "$alternative"
+    printf 'published alternative has no string of radvd: %s\n' "$alternative"
   done)
 
   binding_failures="${selection_failures}${selection_failures:+$'\n'}${completeness_failures}"
   if [ -z "$binding_failures" ]; then
-    ok "every published alert alternative is bound to a radvd anchor or an entrypoint emitter, and every anchor is selected"
+    ok "every published alert alternative is bound to a radvd anchor, and every anchor is selected"
   else
     no "published alert binding" "$(printf '%s' "$binding_failures" | tr '\n' '|')"
   fi

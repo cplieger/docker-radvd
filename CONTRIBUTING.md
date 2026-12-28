@@ -4,24 +4,22 @@ The [shared rules](https://github.com/cplieger/.github/blob/main/CONTRIBUTING.md
 
 ## Scope
 
-Copying one of radvd's own config checks into the entrypoint, beyond the [path check](docs/how-it-works.md#the-entrypoint) it makes now, is out of scope. radvd changes those checks between releases, so a copy goes stale silently.
+radvd is the container's own process, and it checks its own configuration. A script that starts or watches radvd is out of scope, and so is a copy of one of radvd's checks. radvd changes those checks between releases, so a copy goes stale silently.
 
-A pull request adding a warning about a config state names the radvd source line reporting that state, its log level, and whether radvd reaches it in the [keepalived setup](docs/high-availability.md). A state radvd already logs at debug level 0 gets no warning.
+`radvd-reload` is the one script. It exists because radvd ends when it reloads a file it cannot use.
 
 ## Rules
 
-- The `radvd` user the `Dockerfile` creates and `--username=radvd` on both radvd commands in `entrypoint.sh` change together. radvd exits at startup without that user. The reload check needs the flag too, since radvd judges the file's permissions against that user.
-- `tests/shell/alert_contract_test.sh` fails any `level=error` or `level=warn` line in `entrypoint.sh` that no rule in `alerts/logql.yaml` matches. Any rule passes it, so choose the rule by what the operator has to fix.
-- Put config faults from the entrypoint or radvd in `RadvdConfigError`, a config the entrypoint could not read in `RadvdAdvertisementsUnverified`, and supervisor faults in `RadvdSupervisorFault`. The wrong rule points the operator at the wrong fix.
-- Reload refusals are the exception. Every line that starts `SIGHUP reload refused` lands in `RadvdConfigError` through that prefix, whatever its cause, so that rule's description names each cause that is not a config fault.
+- The `radvd` user the `Dockerfile` creates, the `--username=radvd` in its `ENTRYPOINT` and the user in `radvd-reload.sh` change together. radvd exits at startup without that user, and it judges the file's permissions against it.
+- Every pattern in `alerts/logql.yaml` is a string in the radvd program. `tests/shell/alert_contract_test.sh` lists those strings and fails when a rule and the program disagree. Add the string there when you add a pattern.
 
 ## Checks
 
-After you change `entrypoint.sh` or a test under `tests/shell/`, also run `docker build .`, which reruns `bash tests/shell/run.sh` in the `test` stage with the image's BusyBox `awk`, `sed`, `grep` and `tr`. Those can fail where your host's tools pass.
+After you change the `Dockerfile`, `alerts/logql.yaml` or a test under `tests/shell/`, also run `docker build .`. It runs `tests/smoke.sh` and `tests/shell/run.sh` against the radvd it has built.
 
 A test that reads another file of the repository needs that file copied into the `Dockerfile` `test` stage, or the suite fails inside the build.
 
-The shared local checks leave out the signal-contract suite, which the central `ci / validate` docker job runs against the image it builds. After you change the signal handling or the supervisor loop in `entrypoint.sh`, run it yourself with Docker:
+The shared local checks leave out the test of the finished image, which the central `ci / validate` docker job runs. After you change the `Dockerfile` or `radvd-reload.sh`, run it yourself with Docker:
 
 ```sh
 docker build -t docker-radvd:smoke .
