@@ -4,7 +4,8 @@
 set -u
 
 # root reads the PID, because /run can be closed to everybody else.
-pid=${1:-$(cat /run/radvd.pid)} || exit 1
+pid=${1:-$(cat /run/radvd.pid)}
+[ -n "$pid" ] || exit 1
 if [ "$(id -u)" -eq 0 ]; then
   exec su -s "$0" radvd "$pid"
 fi
