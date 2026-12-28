@@ -8,7 +8,7 @@ radvd opens its raw ICMPv6 socket as root, then runs as the unprivileged `radvd`
 
 ## Hardened profile
 
-Under `read_only: true`, `/run` must be a writable `tmpfs`, because radvd writes its PID file to the compiled-in `/run/radvd.pid`. Without a writable `/run`, radvd starts and then exits with `unable to open pid file, /run/radvd.pid: Read-only file system`. The `RadvdRestarting` rule in [Monitoring](monitoring.md#alerting) reports it. Add this to the service in the README's quick start example:
+Under `read_only: true`, `/run` must be a writable `tmpfs`, because radvd writes its PID file to the compiled-in `/run/radvd.pid`. Without a writable `/run`, radvd starts and then exits with `unable to open pid file, /run/radvd.pid: Read-only file system`. The `RadvdConfigError` rule in [Monitoring](monitoring.md#alerting) reports it. Add this to the service in the README's quick start example:
 
 ```yaml
     read_only: true

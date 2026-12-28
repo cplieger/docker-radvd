@@ -15,6 +15,8 @@ Everything about the advertisements comes from `radvd.conf`, and the image has n
 - `--debug=2` adds radvd's own `AdvSendAdvert is off for <iface>` line. radvd prints it only for an interface it has brought up, so an HA BACKUP node never logs it at any level.
 - Higher levels, up to `--debug=5`, log progressively more.
 
+Do not set `--config`, `--pidfile` or `--username` there. `radvd-reload` expects the image's own values.
+
 ## The config file
 
 | Mount | Description |

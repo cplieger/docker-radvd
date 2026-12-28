@@ -12,7 +12,7 @@ docker-radvd gives the IPv6 hosts on your network their prefix, default route an
 - Sends router advertisements with radvd built from a pinned release.
 - Takes a changed `radvd.conf` without a restart, so your devices keep their default route. A malformed edit is refused, and the last good config keeps running.
 - Runs radvd as an unprivileged user once its socket is open.
-- Reports config errors in `docker logs`, with three Loki alert rules ready to load.
+- Reports config errors in `docker logs`, with two Loki alert rules ready to load.
 - With keepalived on two nodes, the backup stays silent until failover.
 
 ## Who it is for
@@ -90,7 +90,7 @@ After you edit `radvd.conf`, reload it:
 docker exec radvd radvd-reload
 ```
 
-The command checks the file first. When radvd could not use it, the command says why, and radvd goes on with its last good config. Otherwise radvd reads the new file without stopping. Then look at `docker logs radvd`, because a few faults show only when radvd uses the file.
+The command checks the file first. When radvd cannot read it, the command says why, and radvd goes on with its last good config. Otherwise radvd reads the new file without stopping. Then look at `docker logs radvd`, because a few faults show only when radvd uses the file.
 
 `docker restart radvd` starts again without the check, so a broken file stops radvd and the container restarts in a loop until you fix it. [How it works](docs/how-it-works.md#reloading) says what the check misses and when a restart is the right choice.
 
@@ -130,7 +130,7 @@ The healthcheck runs `pidof radvd` every 30 seconds, so the container is healthy
 
 ## Monitoring
 
-radvd logs to `docker logs` and has no metrics endpoint. Three Loki alert rules ship in [`alerts/logql.yaml`](alerts/logql.yaml). They fire on a rejected config, a radvd that keeps restarting, and IPv6 forwarding turned off. [Monitoring and alerts](docs/monitoring.md) lists them, shows how to load them, and says what tells you that advertisements stopped. The image has a Docker healthcheck. [Knowing the app is alive](docs/monitoring.md#knowing-the-app-is-alive) says what it proves and who is told.
+radvd logs to `docker logs` and has no metrics endpoint. Two Loki alert rules ship in [`alerts/logql.yaml`](alerts/logql.yaml). They fire on a config radvd cannot use and on IPv6 forwarding turned off. [Monitoring and alerts](docs/monitoring.md) lists them, shows how to load them, and says what tells you that advertisements stopped. The image has a Docker healthcheck. [Knowing the app is alive](docs/monitoring.md#knowing-the-app-is-alive) says what it proves and who is told.
 
 ## Documentation
 

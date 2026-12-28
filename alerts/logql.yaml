@@ -14,32 +14,18 @@ groups:
         expr: |
           sum by (container) (count_over_time(
             {container="radvd"}
-            |~ `exiting, failed to read config file|exiting, permissions on conf_file invalid|not found:|does not exist or is not set up properly \(setup_iface=|unable to drop root privileges|received icmpv6 RA packet with non-linklocal source address|must be at least|must be between|must be zero or between|must not be greater than|must be set with|must be greater than or equal to AdvPreferredLifetime|invalid prefix length|invalid route prefix length` [10m]
+            |~ `exiting, failed to read config file|exiting, permissions on conf_file invalid|not found:|does not exist or is not set up properly \(setup_iface=|unable to drop root privileges|can't create socket|pid file|received icmpv6 RA packet with non-linklocal source address|must be at least|must be between|must be zero or between|must not be greater than|must be set with|must be greater than or equal to AdvPreferredLifetime|invalid prefix length|invalid route prefix length` [10m]
           )) > 0
         for: 0m
         labels:
           severity: warning
         annotations:
-          summary: "radvd rejected its config, or a peer advertises from an invalid address"
+          summary: "radvd cannot use its config, or a peer advertises from an invalid address"
           description: >
-            radvd logged a config, capability or source-address fault. Most of
-            them end radvd, and the container restarts in a loop until the fault
-            is repaired. The matched line names the cause.
-      - alert: RadvdRestarting
-        expr: |
-          sum by (container) (count_over_time(
-            {container="radvd"}
-            |~ `version .+ started` [10m]
-          )) > 2
-        for: 0m
-        labels:
-          severity: warning
-        annotations:
-          summary: "radvd started three times or more within 10 minutes"
-          description: >
-            radvd ends and the restart policy starts it again. Between two starts
-            no advertisement is sent. radvd's lines before the last start name
-            the cause. If RadvdConfigError fires too, read that one first.
+            radvd logged a fault of its config, its capabilities, its PID file or
+            a peer's source address. Most of them end radvd, and the container
+            restarts in a loop until the fault is repaired. The matched line names
+            the cause.
       - alert: RadvdForwardingDisabled
         expr: |
           sum by (container) (count_over_time(

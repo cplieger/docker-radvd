@@ -6,8 +6,8 @@ This page covers what radvd logs, how to check what reaches the LAN, and the ale
 
 | You run | You get | You set up |
 | --- | --- | --- |
-| Prometheus, Mimir or VictoriaMetrics, with Alertmanager (the monitoring guide's starting stack adds Loki) | The three log rules, only with Loki added. With the setup here, an alert when advertisements stop reaching the LAN, and the forwarding state | A CoreRAD monitor on another LAN host with the [example rule](#checking-advertisements-continuously), and node_exporter with its `sysctl` collector |
-| Loki and Alertmanager, no metric store | All three alert rules | A log collector for the container, and [`alerts/logql.yaml`](../alerts/logql.yaml) loaded into Loki's ruler |
+| Prometheus, Mimir or VictoriaMetrics, with Alertmanager (the monitoring guide's starting stack adds Loki) | The two log rules, only with Loki added. With the setup here, an alert when advertisements stop reaching the LAN, and the forwarding state | A CoreRAD monitor on another LAN host with the [example rule](#checking-advertisements-continuously), and node_exporter with its `sysctl` collector |
+| Loki and Alertmanager, no metric store | Both alert rules | A log collector for the container, and [`alerts/logql.yaml`](../alerts/logql.yaml) loaded into Loki's ruler |
 | Docker or Unraid only | The restart policy, `docker logs`, and `rdisc6` by hand | Nothing |
 
 ## Logs
@@ -78,11 +78,10 @@ Load the rules in [`alerts/logql.yaml`](../alerts/logql.yaml) into Loki's ruler,
 
 | Alert | Fires when | Severity |
 | --- | --- | --- |
-| `RadvdConfigError` | radvd rejects its config, or a peer advertises from a non-link-local address | warning |
-| `RadvdRestarting` | radvd started three times or more within 10 minutes | warning |
+| `RadvdConfigError` | radvd cannot use its config, its capabilities or its PID file, or a peer advertises from a non-link-local address | warning |
 | `RadvdForwardingDisabled` | radvd advertises a default route while IPv6 forwarding is off on the host | warning |
 
-radvd's lines arrive only on a config error or an event, with no periodic heartbeat, so the rules are fault rules only. A single crash that your restart policy repairs shows only as another `version ... started` line. `RadvdRestarting` fires once they repeat, and a container that stays stopped reports nothing.
+radvd's lines arrive only on a config error or an event, with no periodic heartbeat, so the rules are fault rules only. A crash that your restart policy repairs shows only as another `version ... started` line, and a container that stays stopped reports nothing. The monitoring guide's [container rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md) report a container that keeps restarting, whatever runs in it.
 
 Every pattern is a string radvd writes, checked against the radvd in the image. `properly \(setup_iface=` is anchored on the opening parenthesis so it matches only the fatal form, not the normal `ignoring the interface (setup_iface=` form above. The parameter-bound fragments are radvd's wording at the pinned version, so a reword in a later release narrows a rule silently. That costs a missed alert, never a false one.
 
@@ -92,16 +91,12 @@ When the fault is in the file at startup, radvd exits. Advertisements stop, and 
 
 A later edit does not get that far when you reload with `radvd-reload`. The command refuses a file radvd cannot read, says so where you ran it, and logs nothing. Two groups of faults pass its check, because radvd tests them only when it uses the file. One is the interface's presence. The other is the parameter bounds, such as the interval bounds, `AdvDefaultLifetime` and MTU. With `IgnoreIfMissing off` the container then restarts in a loop. With it on, which is radvd's default, radvd stays running and healthy. This alert is then the only sign that the segment has no advertisement sender, and the `not found:` alternative names that case.
 
-The pattern also matches two faults that are not in `radvd.conf`:
+The pattern also matches faults that are not in `radvd.conf`:
 
+- `can't create socket`, which means the container lacks the NET_RAW capability.
 - `unable to drop root privileges`, which means the container lacks the SETUID and SETGID capabilities.
+- `unable to open pid file`, which means radvd cannot write to `/run`, as under `read_only: true` without a `tmpfs` there.
 - A peer on this segment that sends an advertisement from a non-link-local address. Every host discards those, and radvd names the sender and keeps running. Fix the sending node's `AdvRASrcAddress`.
-
-### RadvdRestarting
-
-radvd writes `version ... started` once per start, and this alert counts those lines. Three within 10 minutes mean a restart loop, or three restarts by hand. Between two starts nothing is advertised.
-
-radvd's own lines before the last start name the cause. For a config fault `RadvdConfigError` fires too, and that is the one to read first. This rule covers every other end: a missing `NET_RAW` capability, a `/run` radvd cannot write to, or the kernel ending radvd for its memory, which leaves no line at all.
 
 ### RadvdForwardingDisabled
 
@@ -125,7 +120,7 @@ radvd opens no port, so nothing outside the container can probe it. Watch Docker
 
 | You run | radvd crashes | The container stays stopped, or the host is down | radvd runs but sends nothing |
 | --- | --- | --- | --- |
-| Loki with this image's rules | `RadvdRestarting`, once restarts repeat | Nobody, because a stopped container logs nothing | Nobody, unless radvd logged a config fault |
+| Loki with this image's rules | `RadvdConfigError`, for a fault radvd names at its start | Nobody, because a stopped container logs nothing | Nobody, unless radvd logged a config fault |
 | The monitoring guide's container rules | `ContainerRestarting`, once restarts repeat. It can miss radvd exiting within a second of each start, as on a config fault. `RadvdConfigError` reports that on Loki | Nobody | Nobody |
 | A CoreRAD monitor with the example rule | `RadvdAdvertisementsMissing`, if no restart brings advertisements back within the window | `RadvdAdvertisementsMissing` | `RadvdAdvertisementsMissing` |
 | Docker or Unraid only | The restart policy restarts it, and nobody is told | Nobody | Nobody |

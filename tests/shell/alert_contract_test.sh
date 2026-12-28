@@ -40,10 +40,12 @@ IPv6 forwarding on interface seems to be disabled, but continuing anyway
 received icmpv6 RA packet with non-linklocal source address
 exiting, permissions on conf_file invalid
 exiting, failed to read config file
-version %s started
 %s not found: %s
 interface %s does not exist or is not set up properly (setup_iface=%d)
 unable to drop root privileges
+can't create socket(AF_INET6): %s
+unable to open pid file, %s: %s
+unable to lock pid file, %s: %s
 MinRtrAdvInterval for %s (%.2f) must be at least %.2f but no more than 3/4 of MaxRtrAdvInterval (%.2f)
 MaxRtrAdvInterval for %s (%.2f) must be between %.2f and %d
 AdvLinkMTU for %s (%u) must be zero or between %u and %u
