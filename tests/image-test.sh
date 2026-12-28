@@ -61,7 +61,7 @@ refused() {
 }
 
 config eth0 644
-start --read-only --tmpfs /run:size=1m --cap-drop ALL --cap-add NET_RAW --cap-add SETUID --cap-add SETGID \
+start --read-only --tmpfs /run:size=1m,mode=0700 --cap-drop ALL --cap-add NET_RAW --cap-add SETUID --cap-add SETGID \
   --security-opt no-new-privileges:true "$IMAGE"
 grep -Eq '^ *1 +radvd +radvd$' <<<"$(docker exec "$ID" ps -o pid,user,comm)" \
   || fail 'process 1 is not radvd as the user radvd'
