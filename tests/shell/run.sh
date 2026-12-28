@@ -19,7 +19,7 @@ for t in ./*_test.sh; do
 done
 
 if [ "$failed" -ne 0 ]; then
-  printf 'FAILED: %d of %d entrypoint test files failed\n' "$failed" "$ran" >&2
+  printf 'FAILED: %d of %d test files failed\n' "$failed" "$ran" >&2
   exit 1
 fi
-printf 'all %d entrypoint test files passed\n' "$ran"
+printf 'all %d test files passed\n' "$ran"

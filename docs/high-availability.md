@@ -38,6 +38,6 @@ The node that makes the global-address mistake reports nothing. radvd matches `A
 
 The image ships radvd's own advertisement decoder, `radvdump`. Run `docker exec radvd radvdump` on the peer node to see whether the BACKUP sends while the MASTER holds the address. `rdisc6` from a LAN host shows what reaches the wire. A node's own `radvdump` never shows its own advertisements, as [Monitoring](monitoring.md#checking-what-reaches-the-lan) explains.
 
-On a BACKUP node, radvd logs `<iface> received RS or RA on <iface> but <iface> is not ready and setup_iface failed` whenever the MASTER's advertisements arrive. That is the expected steady state there. Set `RADVD_DEBUG_LEVEL=5` to see the cause, `no configured AdvRASrcAddress present, skipping send`.
+On a BACKUP node, radvd logs `<iface> received RS or RA on <iface> but <iface> is not ready and setup_iface failed` whenever the MASTER's advertisements arrive. That is the expected steady state there. Add [`--debug=5`](configuration.md#options-for-radvd) to see the cause, `no configured AdvRASrcAddress present, skipping send`.
 
 [Firstyear's post on HA radvd on Linux](https://fy.blackhats.net.au/blog/2018-11-01-high-available-radvd-on-linux/) explains the pattern in detail.

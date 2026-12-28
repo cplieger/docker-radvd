@@ -74,7 +74,7 @@ RUN echo "OS package refresh: ${PKG_REFRESH}" \
 COPY --from=builder /out/usr/sbin/ /usr/sbin/
 COPY --from=builder /out/radvd.cdx.json /usr/share/sbom/radvd.cdx.json
 COPY --from=builder /out/usr/share/licenses /usr/share/licenses
-COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY --chmod=755 radvd-reload.sh /usr/local/bin/radvd-reload
 
 # Reads a copy of base's package database, so the tools installed here are never
 # counted as image packages.
@@ -92,21 +92,16 @@ ARG RADVD_VERSION
 COPY tests/smoke.sh tests/radvd.conf tests/radvd.bad.conf /tmp/tests/
 # tests/smoke.sh matches radvd's malformed-config rejection against the
 # RadvdConfigError pattern in alerts/logql.yaml, so that fatal path keeps matching
-# the published rule. startup_latch_test.sh and ci_contract_test.sh read README.md.
+# the published rule.
 COPY alerts/logql.yaml /tmp/alerts/logql.yaml
-COPY README.md /tmp/README.md
 COPY tests/shell /tmp/tests/shell
-# lib.sh puts REPO_ROOT at /tmp in the image and startup_latch_test.sh reads
-# $REPO_ROOT/docs/how-it-works.md; without this COPY the suite exits 1 and no marker
-# is written.
-COPY docs/how-it-works.md /tmp/docs/how-it-works.md
 # The suite's userland is the point: run.sh needs bash (installed here and discarded
 # with this stage) while awk, sed, grep and tr are the image's BusyBox applets — a
 # host-only run can be green while BusyBox fails.
 # ${RADVD_VERSION:?} fails the build if the ARG wiring breaks, so the in-image version assertion cannot be silently skipped.
 RUN apk add --no-cache bash \
     && RADVD_EXPECTED_VERSION="${RADVD_VERSION:?}" sh /tmp/tests/smoke.sh \
-    && ENTRYPOINT=/usr/local/bin/entrypoint.sh bash /tmp/tests/shell/run.sh \
+    && bash /tmp/tests/shell/run.sh \
     && touch /tests-passed
 
 # `final` must remain last: the CI gate builds the default target, and the marker
@@ -117,4 +112,5 @@ COPY --from=apk-licenses /out/usr/share/licenses/ /usr/share/licenses/
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=15s \
     CMD ["pidof", "radvd"]
-ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+# Arguments of the container follow, so `command:` takes more of radvd's options.
+ENTRYPOINT ["radvd", "--config=/etc/radvd/radvd.conf", "--nodaemon", "--logmethod=stderr", "--username=radvd"]

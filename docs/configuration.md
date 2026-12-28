@@ -1,21 +1,21 @@
 # Configuration
 
-This page covers every setting the image reads beyond the compose example, and the host settings radvd depends on. It is for operators who need more than the README's tables.
+This page covers what the image takes beyond the compose example, and the host settings radvd depends on. It is for operators who need more than the README's tables.
 
-## Settings
+## Options for radvd
 
-| Variable | Description | Default |
-| --- | --- | --- |
-| `RADVD_DEBUG_LEVEL` | radvd's `--debug` level. `0` logs warnings and errors. Anything other than a whole number from `0` to `5` stops the container at startup | `0` |
+Everything about the advertisements comes from `radvd.conf`, and the image has no environment variables. `command:` adds options to the radvd program, for example a more detailed log:
 
-Everything else about the daemon comes from the mounted `radvd.conf`. This variable only controls how much radvd logs.
+```yaml
+    command: ["--debug=1"]
+```
 
-- At `0`, radvd still logs its startup banner and every warning and error.
-- `1` adds a config `syntax ok` confirmation, plus a `polling for ...` line on every wakeup that is noisy under `docker logs`.
-- `2` adds radvd's own `AdvSendAdvert is off for <iface>` line. radvd prints it only for an interface it has brought up, so an HA BACKUP node never logs it at any level.
-- Higher levels log progressively more.
+- Without the option, radvd logs its startup line and every warning and error.
+- `--debug=1` adds a config `syntax ok` confirmation, plus a `polling for ...` line on every wakeup that is noisy under `docker logs`.
+- `--debug=2` adds radvd's own `AdvSendAdvert is off for <iface>` line. radvd prints it only for an interface it has brought up, so an HA BACKUP node never logs it at any level.
+- Higher levels, up to `--debug=5`, log progressively more.
 
-An invalid value stops the container at startup with `invalid RADVD_DEBUG_LEVEL; expected an integer 0-5`, rather than running at a verbosity you did not ask for.
+Do not set `--config`, `--pidfile` or `--username` there. `radvd-reload` expects the image's own values.
 
 ## The config file
 
@@ -23,9 +23,9 @@ An invalid value stops the container at startup with `invalid RADVD_DEBUG_LEVEL;
 | --- | --- |
 | `/etc/radvd` | Folder holding your `radvd.conf`. Mount it read-only |
 
-The entrypoint reads `/etc/radvd/radvd.conf`. It refuses a path that is not a regular file, at startup and on every reload, with `radvd.conf is not a regular file`. When it cannot read the file within 5 seconds, or the read fails, it logs `radvd.conf could not be read; radvd may block or fail on the same node` and leaves the rest to radvd. Everything inside the file is radvd's to check, and radvd's own messages pass through unchanged.
+radvd reads `/etc/radvd/radvd.conf` and checks everything inside it.
 
-At `RADVD_DEBUG_LEVEL=0`, radvd refuses to start when `radvd.conf` is writable by others, or writable by the `radvd` user or its group, and logs `exiting, permissions on conf_file invalid`. At level 1 and above it logs `Insecure file permissions, but continuing anyway` and starts. A root-owned file with mode `644` passes either way.
+radvd refuses to start when `radvd.conf` is writable by others, or writable by the `radvd` user or its group, and logs `exiting, permissions on conf_file invalid`. With `--debug=1` or higher it logs `Insecure file permissions, but continuing anyway` and starts. `radvd-reload` refuses such a file either way. It also needs a file that the `radvd` user may read, which radvd does not need for its start. A root-owned file with mode `644` in a folder with mode `755` passes everywhere.
 
 ## Capabilities
 
@@ -38,7 +38,7 @@ Without `NET_RAW`, radvd exits at startup with `open_icmpv6_socket: Operation no
 
 `NET_ADMIN` is not needed for sending advertisements, and it does nothing in a default container. Docker mounts `/proc/sys` read-only in every unprivileged container. So the writes radvd makes to `/proc/sys/net/ipv6/{conf,neigh}/*` for the kernel-applied directives `AdvLinkMTU`, `AdvCurHopLimit`, `AdvReachableTime` and `AdvRetransTimer` fail whether the capability is granted or not. It matters only if you make `/proc/sys` writable yourself. `read_only: true` is a different setting, which governs the container's own root filesystem.
 
-Under `cap_drop: ALL`, three more capabilities are required. [Security](hardening.md#hardened-profile) lists them.
+Under `cap_drop: ALL`, two more capabilities are required. [Security](hardening.md#hardened-profile) lists them.
 
 ## Networking
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The signal suite must sit at CI's image-test slot (with a shebang, outside every image), and the Dockerfile must preserve its test-stage and package-refresh edges.
+# tests/image-test.sh must sit at CI's image-test slot (with a shebang, outside every image), and the Dockerfile must preserve its test-stage and package-refresh edges.
 # SC2015: lib.sh verdict helpers return 0. SC2016: the literal ${...} and backticked
 # strings ARE the assertion subjects -- they are patterns read out of the tree, not
 # expressions to expand.
@@ -14,20 +14,20 @@ SUITE="$REPO_ROOT/tests/image-test.sh"
 DOCKERFILE="$REPO_ROOT/Dockerfile"
 
 if [ ! -f "$SUITE" ] && [ ! -f "$DOCKERFILE" ]; then
-  skip "the signal suite sits at CI's image-test slot, outside every image" "tests/image-test.sh and the Dockerfile are absent (the image build does not copy them)"
+  skip "the image test sits at CI's image-test slot, outside every image" "tests/image-test.sh and the Dockerfile are absent (the image build does not copy them)"
   report
   exit
 fi
 
 if [ ! -f "$SUITE" ]; then
-  no "signal suite present" "$SUITE is missing: CI's Image test suite step would skip and the signal contract would go unexercised"
+  no "image test present" "$SUITE is missing: CI's Image test suite step would skip and the container's contract would go unexercised"
   report
   exit
 fi
 
 [ "$(head -c 2 "$SUITE")" = '#!' ] \
   && ok "tests/image-test.sh names its interpreter in a shebang" \
-  || no "signal suite shebang" "line 1 of $SUITE is not a shebang; CI executes it directly"
+  || no "image test shebang" "line 1 of $SUITE is not a shebang; CI executes it directly"
 
 # One Dockerfile instruction per line: comment lines dropped, backslash
 # continuations joined, heredoc bodies skipped.
@@ -141,7 +141,7 @@ done < <(dockerfile_instructions "$DOCKERFILE")
   || no "Dockerfile parse" "no context COPY or ADD source parsed out of $DOCKERFILE"
 [ -z "$image_copies" ] \
   && ok "no Dockerfile COPY or ADD pulls tests/image-test.sh into a stage" \
-  || no "signal suite outside every image" "Dockerfile copies '$image_copies' from the context, which carries tests/image-test.sh"
+  || no "image test outside every image" "Dockerfile copies '$image_copies' from the context, which carries tests/image-test.sh"
 
 last_stage=$(awk '
   toupper($1) == "FROM" {
@@ -196,35 +196,9 @@ printf '%s\n' "$base_stage" | grep -q '^ARG PKG_REFRESH=' \
   && ok "the base-stage apk upgrade RUN consumes PKG_REFRESH for its cache key" \
   || no "package refresh cache key" 'base-stage ARG or same-RUN ${PKG_REFRESH} expansion is missing'
 
-COMPOSE="$REPO_ROOT/compose.yaml"
-README="$REPO_ROOT/README.md"
-compose_restart=$(awk '
-  /^  [[:alnum:]_-]+:[[:space:]]*$/ { in_radvd = ($1 == "radvd:") }
-  in_radvd && $1 == "restart:" { print $2; exit }
-' "$COMPOSE" 2>/dev/null)
-reload_section=$(sed -n '/^## Reloading configuration$/,/^## /p' "$README")
-reload_command=$(printf '%s\n' "$reload_section" \
-  | grep -E '^docker (kill -s HUP|restart) radvd$' | head -n 1)
-
-# Asserted for every README shape: the caveat is the published consequence of a
-# Docker behaviour that holds whichever command the section leads with.
-printf '%s\n' "$reload_section" | grep -Fq 'prefer `docker restart` where it matters' \
-  && printf '%s\n' "$reload_section" \
-  | grep -Fq '`unless-stopped` is disarmed by the kill regardless' \
-  && ok "the reload section keeps both published docker-kill restart-policy caveats" \
-  || no "restart-policy caveat" "a published caveat phrase is missing from the Reloading section"
-
-# compose.yaml is not copied into the image test stage, so this assertion states its
-# own input instead of resting on the guard at the top of this file. The two
-# phrase checks above need no guard: README.md IS copied.
-if [ ! -f "$COMPOSE" ]; then
-  skip "the published reload procedure leads with the command that preserves restart-policy recovery" "compose.yaml is absent (the image build does not copy it)"
-elif [ "$reload_command" = "docker restart radvd" ]; then
-  ok "the published reload procedure leads with the command that preserves restart-policy recovery"
-elif [ "$reload_command" = "docker kill -s HUP radvd" ] && [ "$compose_restart" = "unless-stopped" ]; then
-  ok "the published reload procedure leads with the HUP form, whose consequence the caveat states"
-else
-  no "reload/restart-policy contract" "compose restart='$compose_restart', published reload='$reload_command'"
-fi
+# On an isolated network radvd runs, stays healthy and reaches no device.
+grep -qx '    network_mode: host' "$REPO_ROOT/compose.yaml" \
+  && ok "the example puts radvd on the host's network" \
+  || no "the example's network" "compose.yaml has no network_mode: host"
 
 report
