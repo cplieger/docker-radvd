@@ -14,7 +14,7 @@ groups:
         expr: |
           sum by (container) (count_over_time(
             {container="radvd"}
-            |~ `exiting, failed to read config file|exiting, permissions on conf_file invalid|not found:|does not exist or is not set up properly \(setup_iface=|unable to drop root privileges|can't create socket|pid file|received icmpv6 RA packet with non-linklocal source address|must be at least|must be between|must be zero or between|must not be greater than|must be set with|must be greater than or equal to AdvPreferredLifetime|invalid prefix length|invalid route prefix length` [10m]
+            |~ `exiting, failed to read config file|exiting, permissions on conf_file invalid|not found:|does not exist or is not set up properly \(setup_iface=|unable to drop root privileges|can't create socket|unable to open pid file|unable to lock pid file|input in flex scanner failed|received icmpv6 RA packet with non-linklocal source address|must be at least|must be between|must be zero or between|must not be greater than|must be set with|must be greater than or equal to AdvPreferredLifetime|invalid prefix length|invalid route prefix length` [10m]
           )) > 0
         for: 0m
         labels:

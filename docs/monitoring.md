@@ -93,6 +93,7 @@ A later edit does not get that far when you reload with `radvd-reload`. The comm
 
 The pattern also matches faults that are not in `radvd.conf`:
 
+- `input in flex scanner failed`, which means that `radvd.conf` is a folder. Docker creates one when you mount the file itself and it does not exist.
 - `can't create socket`, which means the container lacks the NET_RAW capability.
 - `unable to drop root privileges`, which means the container lacks the SETUID and SETGID capabilities.
 - `unable to open pid file`, which means radvd cannot write to `/run`, as under `read_only: true` without a `tmpfs` there.

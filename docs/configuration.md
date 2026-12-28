@@ -25,7 +25,7 @@ Do not set `--config`, `--pidfile` or `--username` there. `radvd-reload` expects
 
 radvd reads `/etc/radvd/radvd.conf` and checks everything inside it.
 
-radvd refuses to start when `radvd.conf` is writable by others, or writable by the `radvd` user or its group, and logs `exiting, permissions on conf_file invalid`. With `--debug=1` or higher it logs `Insecure file permissions, but continuing anyway` and starts. `radvd-reload` refuses such a file either way. It also needs a file that the `radvd` user may read, which radvd does not need for its start. A root-owned file with mode `644` passes everywhere.
+radvd refuses to start when `radvd.conf` is writable by others, or writable by the `radvd` user or its group, and logs `exiting, permissions on conf_file invalid`. With `--debug=1` or higher it logs `Insecure file permissions, but continuing anyway` and starts. `radvd-reload` refuses such a file either way. It also needs a file that the `radvd` user may read, which radvd does not need for its start. A root-owned file with mode `644` in a folder with mode `755` passes everywhere.
 
 ## Capabilities
 

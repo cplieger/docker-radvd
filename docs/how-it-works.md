@@ -21,20 +21,20 @@ radvd reads its configuration again when it receives `SIGHUP`. It keeps running 
 - a file that is missing, or that the `radvd` user may not read
 - a file that others may write to, because the next start of radvd would refuse it
 
-The check covers the file as it is at that moment, so do not change it again until the command has ended. Some faults show only when radvd uses it: an interface that does not exist, or a value out of bounds, such as a `MinRtrAdvInterval` of more than 3/4 of `MaxRtrAdvInterval`. What happens then depends on `IgnoreIfMissing`. With `off`, radvd ends and the restart policy starts it again. With `on`, radvd's default, radvd keeps running, and that interface sends nothing. Either way radvd logs the reason, such as `MinRtrAdvInterval for eth0 (200.00) must be at least 3.00 but no more than 3/4 of MaxRtrAdvInterval (180.00)`. So look at `docker logs radvd` after a reload. The `RadvdConfigError` rule in [Monitoring](monitoring.md#alerting) matches these lines.
+The check covers the file as it is at that moment, so do not change it again until the command has ended. Some faults show only when radvd uses it: an interface that is missing, down or without a link-local address, or a value out of bounds, such as a `MinRtrAdvInterval` of more than 3/4 of `MaxRtrAdvInterval`. What happens then depends on `IgnoreIfMissing`. With `off`, radvd ends and the restart policy starts it again. With `on`, radvd's default, radvd keeps running, and that interface sends nothing. Either way radvd logs the reason, such as `MinRtrAdvInterval for eth0 (200.00) must be at least 3.00 but no more than 3/4 of MaxRtrAdvInterval (180.00)`. So look at `docker logs radvd` after a reload. The `RadvdConfigError` rule in [Monitoring](monitoring.md#alerting) matches these lines.
 
 ### When to restart
 
 `docker restart radvd` starts from the beginning and without the check, so a broken file puts the container into a restart loop. Use it in two cases:
 
 - Only root may read your `radvd.conf`. radvd reads the file as root when it starts, and as the `radvd` user when it reloads.
-- You want your devices to forget something you removed. After a reload they keep a removed prefix, route or DNS server until its lifetime ends. When radvd stops, it withdraws its default route, and with `DeprecatePrefix on` it tells them to stop using their addresses from the prefix for new connections. So first reload with that setting in the prefix, then remove the prefix from the file and restart.
+- You want your devices to forget something you removed. After a reload they keep a removed route, DNS server, search domain or prefix until its lifetime ends. When radvd stops, it withdraws what it has advertised, a prefix only with `DeprecatePrefix on`. So remove the lines from the file and restart, without a reload in between. For a prefix, first reload with `DeprecatePrefix on` in it.
 
 Do not reload with `docker kill -s HUP radvd`. It skips the check. In a container without a `stop_signal`, as in the example, Docker also stops applying the restart policy until the next `docker start` or `docker restart`.
 
 ## Stopping
 
-`docker stop` lets radvd send a final advertisement on each interface it advertises on, with a router lifetime of 0, and radvd exits with 0. Your devices then drop their default route through this host at once. `RemoveAdvOnExit off` in `radvd.conf` turns that advertisement off. The line `Exiting, privsep_read_loop had readn return 0 bytes` comes from radvd's root helper at every stop and is normal.
+`docker stop` lets radvd send a final advertisement on each interface it advertises on, with a router lifetime of 0, and radvd exits with 0. Your devices then drop their default route through this host at once. `RemoveAdvOnExit off` in `radvd.conf` turns that advertisement off. The line `Exiting, privsep_read_loop had readn return 0 bytes` comes from radvd's root helper at a stop and is normal.
 
 ## Healthcheck and exit
 
