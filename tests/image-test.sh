@@ -52,11 +52,13 @@ start() {
   logged 1 'eth0 not found'
 }
 
-# refused WHAT -- the command says no.
+# refused WHAT WHY -- the command says no, and prints WHY in radvd's own words.
 refused() {
-  if docker exec "$ID" radvd-reload; then
+  local said
+  if said=$(docker exec "$ID" radvd-reload 2>&1); then
     fail "radvd-reload takes $1"
   fi
+  grep -qF -- "$2" <<<"$said" || fail "radvd-reload refuses $1 and does not say \"$2\": $said"
   printf 'refused: %s\n' "$1"
 }
 
@@ -71,12 +73,12 @@ docker exec "$ID" radvd-reload || fail 'radvd-reload refuses a good file'
 logged 1 'eth1 not found'
 
 config eth2 600
-refused 'a file the user radvd may not read'
+refused 'a file the user radvd may not read' "can't open /etc/radvd/radvd.conf"
 config eth2 666
-refused 'a file everyone may write to'
+refused 'a file everyone may write to' 'writable by others'
 config eth2 644
 printf 'interface eth3 {\n' >>"$conf/radvd.conf"
-refused 'a broken file'
+refused 'a broken file' 'error: syntax error'
 config eth4 644
 docker exec "$ID" radvd-reload || fail 'radvd is gone after the refused files'
 logged 1 'eth4 not found'
