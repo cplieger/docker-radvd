@@ -4,7 +4,7 @@ This page covers what the image takes beyond the compose example, and the host s
 
 ## Options for radvd
 
-Everything about the advertisements comes from `radvd.conf`, and the image has no environment variables. `command:` adds options to the radvd program, for example a more detailed log:
+Everything about the advertisements comes from `radvd.conf`. `command:` adds options to the radvd program, for example a more detailed log:
 
 ```yaml
     command: ["--debug=1"]
@@ -14,6 +14,8 @@ Everything about the advertisements comes from `radvd.conf`, and the image has n
 - `--debug=1` adds a config `syntax ok` confirmation, plus a `polling for ...` line on every wakeup that is noisy under `docker logs`.
 - `--debug=2` adds radvd's own `AdvSendAdvert is off for <iface>` line. radvd prints it only for an interface it has brought up, so an HA BACKUP node never logs it at any level.
 - Higher levels, up to `--debug=5`, log progressively more.
+
+The environment variable `RADVD_DEBUG_LEVEL` sets the same level, such as `RADVD_DEBUG_LEVEL: "1"`. When both are set, `--debug` in `command:` wins.
 
 Do not set `--config`, `--pidfile` or `--username` there. `radvd-reload` expects the image's own values.
 

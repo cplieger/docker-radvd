@@ -4,8 +4,8 @@ This page explains what the image adds to radvd, how a reload works and what the
 
 ## The design
 
-- radvd is the container's own process. No script starts it or watches it, so every line in `docker logs` is radvd's own.
-- You supply `radvd.conf` through one read-only mount of `/etc/radvd`. The image has no environment variables, writes no configuration and brings no prefixes.
+- radvd is the container's own process. No script watches it, so every line in `docker logs` is radvd's own, but for what a refused `radvd-reload` says.
+- You supply `radvd.conf` through one read-only mount of `/etc/radvd`. The image writes no configuration and brings no prefixes. Its one variable, `RADVD_DEBUG_LEVEL`, sets how much radvd logs.
 - radvd is compiled from the pinned upstream release tarball, not taken from the Alpine package index, so the shipped version changes only through a pull request.
 - The image adds one command, `radvd-reload`.
 
@@ -15,7 +15,7 @@ radvd starts with `--username=radvd`. It opens its raw socket as root, then goes
 
 radvd reads its configuration again when it receives `SIGHUP`. It keeps running and sends no final advertisement, so your devices keep their default route and their addresses. But radvd ends when the new file is broken, or when the `radvd` user may not read it.
 
-`docker exec radvd radvd-reload` therefore checks the file first, with radvd's own `--configtest` and as the `radvd` user, and only then sends the signal. [radvd's own systemd service](https://github.com/radvd-project/radvd/blob/master/radvd.service.in) does the same. The command prints what radvd says about the file, and exits with 1 when it refuses. It refuses:
+`docker exec radvd radvd-reload` therefore checks the file first, with radvd's own `--configtest` and as the `radvd` user, and only then sends the signal. [radvd's own systemd service](https://github.com/radvd-project/radvd/blob/master/radvd.service.in) does the same. The command prints what radvd says about the file. When it refuses, it exits with 1, and what it printed also goes into the container's log, when root runs it as here. It refuses:
 
 - a file with an error in it
 - a file that is missing, or that the `radvd` user may not read

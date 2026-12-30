@@ -7,7 +7,17 @@ set -u
 pid=${1:-$(cat /run/radvd.pid)}
 [ -n "$pid" ] || exit 1
 if [ "$(id -u)" -eq 0 ]; then
-  exec su -s "$0" radvd "$pid"
+  rc=0
+  said=$(su -s "$0" radvd "$pid" 2>&1) || rc=$?
+  printf '%s\n' "$said" >&2
+  # A refusal goes into the container's log too. radvd closes its own output to everybody
+  # when it gives up root, so this takes the output of its helper, which stays root. The
+  # user is checked, since the output of a process that is not root's can be any file.
+  if [ "$rc" -ne 0 ] && helper=$(pgrep -P "$pid" -x radvd) \
+    && awk '/^Uid:/ { exit ($2 || $3) }' "/proc/$helper/status"; then
+    printf '%s\n' "$said" >>"/proc/$helper/fd/2"
+  fi
+  exit "$rc"
 fi
 
 rc=0

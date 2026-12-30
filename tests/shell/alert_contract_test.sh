@@ -58,6 +58,14 @@ invalid route prefix length in %s, line %d
 EOF
 )
 
+# What radvd-reload writes itself, which the suite reads in the script.
+own='radvd was not reloaded and keeps its configuration'
+if grep -qF -- "$own" "$REPO_ROOT/radvd-reload.sh" /usr/local/bin/radvd-reload 2>/dev/null; then
+  ok "radvd-reload writes the line its alert reads"
+else
+  no "the line of radvd-reload" "neither the script here nor the one in the image writes: $own"
+fi
+
 # Both directions between the published rules and their bindings read only text, so
 # they run wherever the suite runs; only the anchors' presence in the binary needs the image.
 if [ "$rule_set_valid" -eq 1 ]; then
@@ -65,10 +73,10 @@ if [ "$rule_set_valid" -eq 1 ]; then
     if ! printf '%s\n' "$anchor" | grep -Eq -- "$union"; then
       printf 'alerts/logql.yaml patterns do not select anchor: %s\n' "$anchor"
     fi
-  done <<<"$anchors")
+  done <<<"$anchors"$'\n'"$own")
 
   completeness_failures=$(printf '%s\n' "$union" | tr '|' '\n' | while IFS= read -r alternative; do
-    if printf '%s\n' "$anchors" | grep -Eq -- "$alternative"; then
+    if printf '%s\n' "$anchors" "$own" | grep -Eq -- "$alternative"; then
       continue
     fi
     printf 'published alternative has no string of radvd: %s\n' "$alternative"
