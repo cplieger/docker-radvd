@@ -4,8 +4,8 @@
 # and load this file into Loki's ruler. Firing alerts go through your Alertmanager.
 # Thresholds and severity labels are starting points. Change the container
 # selector to the label your log collector sets. The rules group by container and
-# hostname, so each node of a pair alerts on its own. If your collector names the
-# host in another label, put that name in place of hostname.
+# hostname. Where your collector sets both, each node of a pair alerts on its own.
+# If it names the host in another label, put that name in place of hostname.
 # Every pattern is a string that radvd-reload or the pinned radvd release writes. A
 # later release may reword one and silently narrow a rule.
 groups:

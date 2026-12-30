@@ -107,7 +107,7 @@ radvd logs the global warning once per process, so this alert clears after the w
 
 ### Adapting the rules
 
-Thresholds and the `severity` labels are starting points. Change the `container` selector to the label your log collector sets. The rules group by `container` and `hostname`, so each node of a pair alerts on its own. If your collector names the host in another label, put that name in place of `hostname`.
+Thresholds and the `severity` labels are starting points. Change the `container` selector to the label your log collector sets. The rules group by `container` and `hostname`. Where your collector sets both labels, each node of a pair alerts on its own. If it names the host in another label, put that name in place of `hostname`.
 
 ## Knowing the app is alive
 
