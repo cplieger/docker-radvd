@@ -3,8 +3,9 @@
 # container's logs to Loki, for example with Grafana Alloy's Docker log discovery,
 # and load this file into Loki's ruler. Firing alerts go through your Alertmanager.
 # Thresholds and severity labels are starting points. Change the container
-# selector to the label your log collector sets. The rules group by container,
-# so on a pair of nodes add the label your collector sets for the host.
+# selector to the label your log collector sets. The rules group by container and
+# hostname, so each node of a pair alerts on its own. If your collector names the
+# host in another label, put that name in place of hostname.
 # Every pattern is a string that radvd-reload or the pinned radvd release writes. A
 # later release may reword one and silently narrow a rule.
 groups:
@@ -12,7 +13,7 @@ groups:
     rules:
       - alert: RadvdConfigError
         expr: |
-          sum by (container) (count_over_time(
+          sum by (container, hostname) (count_over_time(
             {container="radvd"}
             |~ `radvd was not reloaded|exiting, failed to read config file|exiting, permissions on conf_file invalid|not found:|does not exist or is not set up properly \(setup_iface=|unable to drop root privileges|can't create socket|unable to open pid file|unable to lock pid file|input in flex scanner failed|received icmpv6 RA packet with non-linklocal source address|must be at least|must be between|must be zero or between|must not be greater than|must be set with|must be greater than or equal to AdvPreferredLifetime|invalid prefix length|invalid route prefix length` [10m]
           )) > 0
@@ -28,7 +29,7 @@ groups:
             cause.
       - alert: RadvdForwardingDisabled
         expr: |
-          sum by (container) (count_over_time(
+          sum by (container, hostname) (count_over_time(
             {container="radvd"}
             |~ `seems to be disabled` [10m]
           )) > 0
