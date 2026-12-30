@@ -49,16 +49,21 @@ logged() {
 start() {
   docker rm -f "$ID" >/dev/null 2>&1 || true
   docker run -d --name "$ID" --network none -v "$conf:/etc/radvd:ro" "$@" >/dev/null
+  refusals=0
   logged 1 'eth0 not found'
 }
 
-# refused WHAT WHY -- the command says no, and prints WHY in radvd's own words.
+# refused WHAT WHY -- the command says no, and prints WHY in radvd's own words. The log
+# gets the same.
 refused() {
   local said
   if said=$(docker exec "$ID" radvd-reload 2>&1); then
     fail "radvd-reload takes $1"
   fi
   grep -qF -- "$2" <<<"$said" || fail "radvd-reload refuses $1 and does not say \"$2\": $said"
+  refusals=$((refusals + 1))
+  logged "$refusals" 'radvd was not reloaded and keeps its configuration'
+  grep -qF -- "$2" <<<"$(docker logs "$ID" 2>&1)" || fail "the log does not say \"$2\" of $1"
   printf 'refused: %s\n' "$1"
 }
 
@@ -97,5 +102,7 @@ logged 1 'initializing privsep'
 config eth1 644
 docker exec "$ID" radvd-reload || fail 'radvd-reload fails under init: true'
 logged 1 'eth1 not found'
+config eth2 600
+refused 'an unreadable file under init: true' "can't open /etc/radvd/radvd.conf"
 
 printf 'radvd image test: ok\n'

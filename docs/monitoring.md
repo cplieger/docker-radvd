@@ -78,18 +78,18 @@ Load the rules in [`alerts/logql.yaml`](../alerts/logql.yaml) into Loki's ruler,
 
 | Alert | Fires when | Severity |
 | --- | --- | --- |
-| `RadvdConfigError` | radvd cannot use its config, its capabilities or its PID file, or a peer advertises from a non-link-local address | warning |
+| `RadvdConfigError` | radvd cannot use its config, its capabilities or its PID file, `radvd-reload` refused a file, or a peer advertises from a non-link-local address | warning |
 | `RadvdForwardingDisabled` | radvd advertises a default route while IPv6 forwarding is off on the host | warning |
 
 radvd's lines arrive only on a config error or an event, with no periodic heartbeat, so the rules are fault rules only. A crash that your restart policy repairs shows only as another `version ... started` line, and a container that stays stopped reports nothing. The monitoring guide's [container rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md) report a container that keeps restarting, whatever runs in it.
 
-Every pattern is a string radvd writes, checked against the radvd in the image. `properly \(setup_iface=` is anchored on the opening parenthesis so it matches only the fatal form, not the normal `ignoring the interface (setup_iface=` form above. The parameter-bound fragments are radvd's wording at the pinned version, so a reword in a later release narrows a rule silently. That costs a missed alert, never a false one.
+Every pattern is a string radvd or `radvd-reload` writes, checked against both in the image. `properly \(setup_iface=` is anchored on the opening parenthesis so it matches only the fatal form, not the normal `ignoring the interface (setup_iface=` form above. The parameter-bound fragments are radvd's wording at the pinned version, so a reword in a later release narrows a rule silently. That costs a missed alert, never a false one.
 
 ### RadvdConfigError
 
 When the fault is in the file at startup, radvd exits. Advertisements stop, and the container restarts in a loop until the file is repaired.
 
-A later edit does not get that far when you reload with `radvd-reload`. The command refuses a file radvd cannot read, says so where you ran it, and logs nothing. Two groups of faults pass its check, because radvd tests them only when it uses the file. One is the interface's presence. The other is the parameter bounds, such as the interval bounds, `AdvDefaultLifetime` and MTU. With `IgnoreIfMissing off` the container then restarts in a loop. With it on, which is radvd's default, radvd stays running and healthy. This alert is then the only sign that the segment has no advertisement sender, and the `not found:` alternative names that case.
+A later edit does not get that far when you reload with `radvd-reload`. The command refuses a file radvd cannot read, and radvd goes on with its old configuration. The reason stands where you ran the command and in the container's log, so this alert fires. Two groups of faults pass its check, because radvd tests them only when it uses the file. One is the interface's presence. The other is the parameter bounds, such as the interval bounds, `AdvDefaultLifetime` and MTU. With `IgnoreIfMissing off` the container then restarts in a loop. With it on, which is radvd's default, radvd stays running and healthy. This alert is then the only sign that the segment has no advertisement sender, and the `not found:` alternative names that case.
 
 The pattern also matches faults that are not in `radvd.conf`:
 
