@@ -11,9 +11,11 @@ if [ "$(id -u)" -eq 0 ]; then
   said=$(su -s "$0" radvd "$pid" 2>&1) || rc=$?
   printf '%s\n' "$said" >&2
   # A refusal goes into the container's log too. radvd closes its own output to everybody
-  # when it gives up root, so this takes the output of its helper, which stays root.
-  if [ "$rc" -ne 0 ] && helper=$(pgrep -P "$pid" -x radvd); then
-    printf '%s\n' "$said" >"/proc/$helper/fd/2"
+  # when it gives up root, so this takes the output of its helper, which stays root. The
+  # user is checked, since the output of a process that is not root's can be any file.
+  if [ "$rc" -ne 0 ] && helper=$(pgrep -P "$pid" -x radvd) \
+    && awk '/^Uid:/ { exit ($2 || $3) }' "/proc/$helper/status"; then
+    printf '%s\n' "$said" >>"/proc/$helper/fd/2"
   fi
   exit "$rc"
 fi

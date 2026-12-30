@@ -105,4 +105,22 @@ logged 1 'eth1 not found'
 config eth2 600
 refused 'an unreadable file under init: true' "can't open /etc/radvd/radvd.conf"
 
+# A process of the user radvd that has the helper's name: root leaves its output alone.
+docker exec -d -u radvd "$ID" sh -c 'printf "#!/bin/sh\nsleep 60\n" >/tmp/radvd
+  chmod +x /tmp/radvd
+  echo untouched >/tmp/out
+  echo $$ >/tmp/pid
+  /tmp/radvd 2>>/tmp/out
+  exit'
+for _ in $(seq 1 20); do
+  docker exec "$ID" sh -c 'pgrep -P "$(cat /tmp/pid)" -x radvd' >/dev/null 2>&1 && break
+  sleep 0.5
+done
+docker exec "$ID" sh -c 'pgrep -P "$(cat /tmp/pid)" -x radvd' >/dev/null || fail 'the false helper does not run'
+if docker exec "$ID" sh -c 'radvd-reload "$(cat /tmp/pid)"' >/dev/null 2>&1; then
+  fail 'radvd-reload takes an unreadable file'
+fi
+[ "$(docker exec "$ID" cat /tmp/out)" = untouched ] || fail 'root wrote into the output of a false helper'
+printf 'refused: the output of a false helper\n'
+
 printf 'radvd image test: ok\n'

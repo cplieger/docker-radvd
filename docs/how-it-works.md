@@ -15,7 +15,7 @@ radvd starts with `--username=radvd`. It opens its raw socket as root, then goes
 
 radvd reads its configuration again when it receives `SIGHUP`. It keeps running and sends no final advertisement, so your devices keep their default route and their addresses. But radvd ends when the new file is broken, or when the `radvd` user may not read it.
 
-`docker exec radvd radvd-reload` therefore checks the file first, with radvd's own `--configtest` and as the `radvd` user, and only then sends the signal. [radvd's own systemd service](https://github.com/radvd-project/radvd/blob/master/radvd.service.in) does the same. The command prints what radvd says about the file. When it refuses, it exits with 1, and what it printed also goes into the container's log. It refuses:
+`docker exec radvd radvd-reload` therefore checks the file first, with radvd's own `--configtest` and as the `radvd` user, and only then sends the signal. [radvd's own systemd service](https://github.com/radvd-project/radvd/blob/master/radvd.service.in) does the same. The command prints what radvd says about the file. When it refuses, it exits with 1, and what it printed also goes into the container's log, when root runs it as here. It refuses:
 
 - a file with an error in it
 - a file that is missing, or that the `radvd` user may not read
