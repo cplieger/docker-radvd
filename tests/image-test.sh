@@ -100,8 +100,11 @@ start -e RADVD_DEBUG_LEVEL=3 "$IMAGE"
 logged 1 'initializing privsep'
 start -e RADVD_DEBUG_LEVEL=3 "$IMAGE" --debug=0
 logged 0 'initializing privsep'
+config eth2 600
+refused 'an unreadable file in the default container' "can't open /etc/radvd/radvd.conf"
 
 # With Docker's init, radvd is not process 1. Its own options follow the image.
+config eth0 644
 start --init "$IMAGE" --debug=3
 logged 1 'initializing privsep'
 config eth1 644
@@ -111,6 +114,10 @@ config eth2 600
 refused 'an unreadable file under init: true' "can't open /etc/radvd/radvd.conf"
 
 # A process of the user radvd that has the helper's name: root leaves its output alone.
+# Without SYS_PTRACE the kernel already keeps root from opening it.
+config eth0 644
+start --cap-add SYS_PTRACE "$IMAGE"
+config eth2 600
 docker exec -d -u radvd "$ID" sh -c 'printf "#!/bin/sh\nsleep 60\n" >/tmp/radvd
   chmod +x /tmp/radvd
   echo untouched >/tmp/out
