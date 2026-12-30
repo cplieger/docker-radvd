@@ -98,7 +98,7 @@ The command checks the file first. When radvd cannot read it, the command says w
 
 ## Configuration reference
 
-radvd reads every setting from `radvd.conf`, and the image has no environment variables. Options for the radvd program go into `command:`, such as `command: ["--debug=1"]` for a more detailed log. [Configuration](docs/configuration.md) has the detail of each table.
+radvd reads every setting from `radvd.conf`. Options for the radvd program go into `command:`, such as `command: ["--debug=1"]` for a more detailed log. The variable `RADVD_DEBUG_LEVEL` sets that level too. [Configuration](docs/configuration.md) has the detail of each table.
 
 | Mount | Description |
 | --- | --- |

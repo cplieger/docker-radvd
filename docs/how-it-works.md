@@ -4,8 +4,8 @@ This page explains what the image adds to radvd, how a reload works and what the
 
 ## The design
 
-- radvd is the container's own process. No script starts it or watches it, so every line in `docker logs` is radvd's own.
-- You supply `radvd.conf` through one read-only mount of `/etc/radvd`. The image has no environment variables, writes no configuration and brings no prefixes.
+- radvd is the container's own process. No script watches it, so every line in `docker logs` is radvd's own, but for what a refused `radvd-reload` says.
+- You supply `radvd.conf` through one read-only mount of `/etc/radvd`. The image writes no configuration and brings no prefixes. Its one variable, `RADVD_DEBUG_LEVEL`, sets how much radvd logs.
 - radvd is compiled from the pinned upstream release tarball, not taken from the Alpine package index, so the shipped version changes only through a pull request.
 - The image adds one command, `radvd-reload`.
 

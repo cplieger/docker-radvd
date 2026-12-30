@@ -112,5 +112,6 @@ COPY --from=apk-licenses /out/usr/share/licenses/ /usr/share/licenses/
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=15s \
     CMD ["pidof", "radvd"]
-# Arguments of the container follow, so `command:` takes more of radvd's options.
-ENTRYPOINT ["radvd", "--config=/etc/radvd/radvd.conf", "--nodaemon", "--logmethod=stderr", "--username=radvd"]
+# The shell only fills in the variable and becomes radvd. Arguments of the container
+# follow, so `command:` takes more of radvd's options, and its --debug wins.
+ENTRYPOINT ["/bin/sh", "-c", "exec radvd --config=/etc/radvd/radvd.conf --nodaemon --logmethod=stderr --username=radvd --debug=\"${RADVD_DEBUG_LEVEL:-0}\" \"$@\"", "radvd"]

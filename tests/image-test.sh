@@ -95,8 +95,13 @@ rc=$(docker inspect -f '{{.State.ExitCode}}' "$ID")
 # One for the stop and none for the two reloads: a reload takes no route away.
 logged 1 'sending stop adverts'
 
-# With Docker's init, radvd is not process 1. Its own options follow the image.
 config eth0 644
+start -e RADVD_DEBUG_LEVEL=3 "$IMAGE"
+logged 1 'initializing privsep'
+start -e RADVD_DEBUG_LEVEL=3 "$IMAGE" --debug=0
+logged 0 'initializing privsep'
+
+# With Docker's init, radvd is not process 1. Its own options follow the image.
 start --init "$IMAGE" --debug=3
 logged 1 'initializing privsep'
 config eth1 644
