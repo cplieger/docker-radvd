@@ -83,9 +83,9 @@ RUN apk add --no-cache bzip2 curl lzip spdx-licenses-text tar xz zstd
 COPY --from=base /lib/apk/db/installed /image/lib/apk/db/installed
 COPY --from=base /etc/alpine-release /image/etc/alpine-release
 COPY --from=base /etc/apk/arch /image/etc/apk/arch
-COPY scripts/collect-licenses.sh licenses/APK-MANIFEST /tmp/apk-licenses/
-RUN sh /tmp/apk-licenses/collect-licenses.sh --apk /image \
-        --manifest /tmp/apk-licenses/APK-MANIFEST --out /out/usr/share/licenses
+# v1.0.0-dev.60
+ADD https://github.com/escarcelle/ci.git#0f71c2444f3a8743309d5dec9ac2e6f37e1af7a6:licenses /ci/
+RUN sh /ci/collect-licenses.sh --apk /image
 
 FROM base AS test
 ARG RADVD_VERSION
@@ -107,6 +107,7 @@ RUN apk add --no-cache bash \
 # `final` must remain last: the CI gate builds the default target, and the marker
 # COPY is what forces the test stage to build and pass first.
 FROM base AS final
+LABEL org.opencontainers.image.licenses="Apache-2.0 AND BSD-4-Clause"
 COPY --from=test /tests-passed /tests-passed
 COPY --from=apk-licenses /out/usr/share/licenses/ /usr/share/licenses/
 

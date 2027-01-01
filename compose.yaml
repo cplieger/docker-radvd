@@ -1,7 +1,7 @@
 # Example compose for docker-radvd. See docs/configuration.md and docs/hardening.md for all configuration options and hardening.
 services:
   radvd:
-    image: ghcr.io/cplieger/docker-radvd:v4
+    image: ghcr.io/escarcelle/docker-radvd:dev
     container_name: radvd
     restart: unless-stopped
 

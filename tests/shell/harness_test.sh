@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Synced from cplieger/ci/configs/shell/harness_test.sh. Change it there.
 #
 # SC2015: `cond && ok || no` cannot mis-fire, because lib.sh's ok/no/skip return 0
 # unconditionally by design.

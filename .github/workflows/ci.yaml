@@ -1,37 +1,27 @@
-# Synced from cplieger/ci/.github/workflow-templates/ci.yml — DO NOT EDIT.
-# No paths-ignore: a workflow skipped by a path filter leaves the required
-# ci / validate pending forever, so the meta ci.yaml skips its heavy jobs on a
-# pull request that changes only docs instead.
 name: CI
-
-# Both branches stay listed: a repo that has not adopted a dev branch keeps
-# its checks on main, and one that has gets them on dev.
 on:
-  push:
-    branches: [dev, main]
   pull_request:
-    branches: [dev, main]
+  merge_group:
+  schedule:
+    - cron: "32 3 * * *"
   workflow_dispatch:
-
 permissions:
   contents: read
-
-# Cancel superseded runs on the same ref for PR events only: rapid pushes to a
-# PR branch otherwise stack full CI batteries that compete for the account's
-# 20 concurrent-job budget. A push never cancels the running one, but GitHub
-# keeps one pending run per group, so a newer push replaces a pending one.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   ci:
-    # The dead-code check uploads its findings to code scanning.
+    uses: escarcelle/ci/.github/workflows/validate.yaml@0f71c2444f3a8743309d5dec9ac2e6f37e1af7a6 # v1.0.0-dev.60
+  look:
+    needs: ci
+    if: ${{ !cancelled() && github.ref_name == 'dev' }}
     permissions:
-      contents: read
-      security-events: write
-    uses: cplieger/ci/.github/workflows/ci.yaml@b449b5d4179ad882a8ba7f58a5823988e8d08339 # v3
+      actions: write
+      contents: write # for the badges
+      issues: write
+      packages: read
+      security-events: write # for the list of holes in the image
+    uses: escarcelle/ci/.github/workflows/look.yaml@0f71c2444f3a8743309d5dec9ac2e6f37e1af7a6 # v1.0.0-dev.60
     with:
-      runner: ${{ vars.CI_RUNNER }}
-      go-test-timeout: ${{ vars.GO_TEST_TIMEOUT }}
-      install-gitleaks: ${{ vars.CI_INSTALL_GITLEAKS == 'true' }}
+      checks: ${{ needs.ci.result }}
