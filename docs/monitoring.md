@@ -74,7 +74,7 @@ For the forwarding state, start node_exporter with `--collector.sysctl --collect
 
 ## Alerting
 
-Load the rules in [`alerts/logql.yaml`](../alerts/logql.yaml) into Loki's ruler, as [Loading an app's alert rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md#loading-an-apps-alert-rules) shows. They cover:
+First let your log collector set [the label `service_name`](#the-label-service_name). Then load the rules in [`alerts/logql.yaml`](../alerts/logql.yaml) into Loki's ruler, as [Loading an app's alert rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md#loading-an-apps-alert-rules) shows. They cover:
 
 | Alert | Fires when | Severity |
 | --- | --- | --- |
@@ -107,7 +107,21 @@ radvd logs the global warning once per process, so this alert clears after the w
 
 ### Adapting the rules
 
-Thresholds and the `severity` labels are starting points. Change the `container` selector to the label your log collector sets. The rules group by `container` and `hostname`. Where your collector sets both labels, each node of a pair alerts on its own. If it names the host in another label, put that name in place of `hostname`.
+Thresholds and the `severity` labels are starting points. The rules group by `service_name` and `hostname`. Where your collector sets both labels, each node of a pair alerts on its own. If it names the host in another label, put that name in place of `hostname`.
+
+### The label `service_name`
+
+The rules select `{service_name="docker-radvd"}`. `docker-radvd` is the image's title, its label `org.opencontainers.image.title`, and your log collector has to copy that title into the label `service_name`. In Grafana Alloy, add this rule to the `discovery.relabel` block of your Docker containers:
+
+```alloy
+rule {
+	source_labels = ["__meta_docker_container_label_org_opencontainers_image_title"]
+	regex         = "(docker-radvd)"
+	target_label  = "service_name"
+}
+```
+
+The rule changes no other container. With another collector, set the same label for this container. Without it, no rule finds a line.
 
 ## Knowing the app is alive
 

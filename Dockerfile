@@ -83,8 +83,8 @@ RUN apk add --no-cache bzip2 curl lzip spdx-licenses-text tar xz zstd
 COPY --from=base /lib/apk/db/installed /image/lib/apk/db/installed
 COPY --from=base /etc/alpine-release /image/etc/alpine-release
 COPY --from=base /etc/apk/arch /image/etc/apk/arch
-# v1.0.0-dev.60
-ADD https://github.com/escarcelle/ci.git#0f71c2444f3a8743309d5dec9ac2e6f37e1af7a6:licenses /ci/
+# v1.0.0-dev.67
+ADD https://github.com/escarcelle/ci.git#a5dd7cc3463b530a49d46d977bb36f63f9104d6f:licenses /ci/
 RUN sh /ci/collect-licenses.sh --apk /image
 
 FROM base AS test
