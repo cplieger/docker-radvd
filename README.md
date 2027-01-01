@@ -1,8 +1,8 @@
 # docker-radvd
 
-[![Image Size](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/cplieger/docker-radvd/badges/size.json)](https://github.com/cplieger/docker-radvd/pkgs/container/docker-radvd) [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](https://github.com/cplieger/docker-radvd/pkgs/container/docker-radvd) [![base: Alpine](https://img.shields.io/badge/base-Alpine-0D597F?logo=alpinelinux)](https://github.com/cplieger/docker-radvd/blob/main/Dockerfile) [![SBOM](https://img.shields.io/badge/SBOM-SPDX-1D4ED8)](https://github.com/cplieger/docker-radvd/releases)
+[![Image Size](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/escarcelle/docker-radvd/badges/size.json)](https://github.com/escarcelle/docker-radvd/pkgs/container/docker-radvd) [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](https://github.com/escarcelle/docker-radvd/pkgs/container/docker-radvd) [![base: Alpine](https://img.shields.io/badge/base-Alpine-0D597F?logo=alpinelinux)](https://github.com/escarcelle/docker-radvd/blob/dev/Dockerfile) [![SBOM](https://img.shields.io/badge/SBOM-SPDX-1D4ED8)](https://github.com/escarcelle/docker-radvd/releases)
 
-This README may describe changes that are not released yet. For the newest stable release, follow the [README on the `main` branch](https://github.com/cplieger/docker-radvd/blob/main/README.md).
+This README may describe changes that are not released yet. For the newest stable release, follow the [README on the `main` branch](https://github.com/escarcelle/docker-radvd/blob/main/README.md).
 
 <!-- hub-overview BEGIN -->
 docker-radvd runs [radvd](https://radvd.litech.org/), the Linux IPv6 router advertisement daemon, in a container, so the hosts on your LAN configure their IPv6 addresses with SLAAC. You write the `radvd.conf`. The image does not generate one from settings.
@@ -34,12 +34,12 @@ docker-radvd is free software under the Apache-2.0 license. radvd is under a BSD
 
 ## Quick start
 
-The image is on GitHub Container Registry and on Docker Hub as `cplieger/docker-radvd`, for `amd64` and `arm64`. This is the [`compose.yaml`](compose.yaml) in this repository. Each release is tagged with its full, minor and major version, such as `v4.0.0`, `v4.0` and `v4`, and the newest one is `latest` too. These are the image's own version numbers, separate from the radvd version inside it. Each image's [software bill of materials](https://github.com/cplieger/docs/blob/main/docs/images.md#reading-the-software-bill-of-materials) names the radvd version it contains.
+The image is on GitHub Container Registry, for `amd64` and `arm64`. This is the [`compose.yaml`](compose.yaml) in this repository. It takes `dev`, the newest test version. A stable version is tagged with its full, minor and major version, such as `v1.0.0`, `v1.0` and `v1`, and the newest one is `latest` too. These are the image's own version numbers, separate from the radvd version inside it. Each image's [software bill of materials](https://github.com/cplieger/docs/blob/main/docs/images.md#apps-that-have-moved) names the radvd version it contains.
 
 ```yaml
 services:
   radvd:
-    image: ghcr.io/cplieger/docker-radvd:v4
+    image: ghcr.io/escarcelle/docker-radvd:dev
     container_name: radvd
     restart: unless-stopped
 

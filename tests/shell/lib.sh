@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Synced from cplieger/ci/configs/shell/lib.sh. Change it there.
 # Shared harness for a repo's shell unit tests. A repo enrolls by committing
 # tests/shell/run.sh, whose header carries that repo's scope rationale.
 # Each test extracts a shipped function verbatim and runs it against stubs:

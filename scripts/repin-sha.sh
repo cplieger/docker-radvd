@@ -1,5 +1,4 @@
 #!/bin/sh
-# Synced from cplieger/ci/configs/repin-sha.sh. Change it there.
 # Recompute a Dockerfile sha256 integrity pin after Renovate moved its version
 # literal, run from postUpgradeTasks because no datasource publishes a sha256.
 # A marker it cannot honour exits non-zero rather than skipping, because a silent
