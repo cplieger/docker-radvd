@@ -74,7 +74,7 @@ For the forwarding state, start node_exporter with `--collector.sysctl --collect
 
 ## Alerting
 
-Load the rules in [`alerts/logql.yaml`](../alerts/logql.yaml) into Loki's ruler, as [Loading an app's alert rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md#loading-an-apps-alert-rules) shows. They cover:
+First let your log collector set [the label `service_name`](#the-label-service_name). Then load the rules in [`alerts/logql.yaml`](../alerts/logql.yaml) into Loki's ruler, as [Loading an app's alert rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md#loading-an-apps-alert-rules) shows. They cover:
 
 | Alert | Fires when | Severity |
 | --- | --- | --- |
@@ -116,12 +116,12 @@ The rules select `{service_name="docker-radvd"}`. `docker-radvd` is the image's 
 ```alloy
 rule {
 	source_labels = ["__meta_docker_container_label_org_opencontainers_image_title"]
-	regex         = "(.+)"
+	regex         = "(docker-radvd)"
 	target_label  = "service_name"
 }
 ```
 
-A container whose image has no title keeps the name it had. With another collector, set the same label for this container. Without it, no rule finds a line.
+The rule changes no other container. With another collector, set the same label for this container. Without it, no rule finds a line.
 
 ## Knowing the app is alive
 
