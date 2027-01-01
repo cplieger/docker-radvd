@@ -79,7 +79,7 @@ Load the rules in [`alerts/logql.yaml`](../alerts/logql.yaml) into Loki's ruler,
 | Alert | Fires when | Severity |
 | --- | --- | --- |
 | `RadvdConfigError` | radvd cannot use its config, its capabilities or its PID file, `radvd-reload` refused a file, or a peer advertises from a non-link-local address | warning |
-| `RadvdForwardingDisabled` | radvd advertises a default route while IPv6 forwarding is off on the host | warning |
+| `RadvdForwardingDisabled` | radvd has reported in the last 10 minutes that IPv6 forwarding is off on the host or an interface | warning |
 
 radvd's lines arrive only on a config error or an event, with no periodic heartbeat, so the rules are fault rules only. A crash that your restart policy repairs shows only as another `version ... started` line, and a container that stays stopped reports nothing. The monitoring guide's [container rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md) report a container that keeps restarting, whatever runs in it.
 
