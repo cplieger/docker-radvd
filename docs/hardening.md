@@ -43,7 +43,7 @@ CI lints the reload command with [shellcheck](https://www.shellcheck.net/) and t
 | radvd | [GitHub](https://github.com/radvd-project/radvd) (pinned source build) |
 
 - radvd is compiled from the pinned upstream release tarball, the `RADVD_VERSION` build argument, and checked against a pinned SHA256 before extraction. The build applies no patches. The shipped daemon version is explicit and changes by pull request rather than floating with the Alpine package index.
-- The Alpine base image is pinned by digest. The base userland around the radvd binary, musl and BusyBox among it, is upgraded at each image build, and scheduled rebuilds bound how stale a published image can get.
+- The Alpine base image is pinned by digest. The base userland around the radvd binary, musl and BusyBox among it, is upgraded at each image build. The image `dev` is built again when that closes a serious hole, and once a week when one of its packages has changed.
 - `radvdump`, radvd's advertisement decoder, ships beside the daemon.
 - radvd's own `COPYRIGHT` file is at `/usr/share/licenses/radvd/COPYRIGHT`. The build collects the Alpine packages' license texts into `/usr/share/licenses/`. Each package gets the license files from its source archives on Alpine's distfiles mirror and the SPDX text of each license it declares. [`licenses/APK-MANIFEST`](../licenses/APK-MANIFEST) names every Alpine package in the image. The checks fail when a package is installed but not listed, or listed but not installed, and the build fails when one has no license text.
 
