@@ -37,7 +37,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "radvd is advertising a default route the host does not forward"
+          summary: "radvd reports that IPv6 forwarding is off"
           description: >
             radvd found IPv6 forwarding off on the host or an interface. If it
             advertises a default route, LAN hosts may route through a node that
