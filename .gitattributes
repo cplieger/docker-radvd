@@ -6,9 +6,6 @@
 # tree to CRLF on checkout and produces endless EOL-only diffs against the
 # LF-committed blobs. `text=auto` lets git detect binary files and leave them
 # untouched; `eol=lf` pins text checkouts to LF on every platform.
-#
-# Repos with extra needs (e.g. age-encrypted secret blobs) maintain their
-# own superset and are excluded from the sync.
 
 # Force LF for all text; auto-detect and leave binary files untouched.
 * text=auto eol=lf
